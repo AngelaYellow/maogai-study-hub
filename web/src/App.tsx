@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
+  Bookmark,
   BookOpen,
   ClipboardCheck,
   CloudCheck,
   Download,
   Flame,
+  History,
   LayoutDashboard,
   Moon,
   PlayCircle,
@@ -15,6 +17,7 @@ import type {
   CrossTopicsResponse,
   OverviewResponse,
   QuestionProgress,
+  StudyBookmark,
 } from './types';
 import {
   exportBackup,
@@ -22,6 +25,8 @@ import {
   getFullBank,
   getOverview,
   getTopics,
+  readLocalBookmark,
+  saveBookmark,
   type FullBankResponse,
 } from './lib/api';
 import { DashboardView } from './pages/DashboardView';
@@ -37,6 +42,7 @@ export default function App() {
   const [tab, setTab] = useState<AppTab>('dashboard');
   const [activeChapterId, setActiveChapterId] = useState('ch00');
   const [focusNodeId, setFocusNodeId] = useState<string | null>(null);
+  const [bookmark, setBookmark] = useState<StudyBookmark | null>(() => readLocalBookmark());
   const [practiceFilter, setPracticeFilter] = useState<PracticeFilter>('all');
   const [practiceScope, setPracticeScope] = useState<PracticeScope>('chapter');
   const [weaknessInitialTab, setWeaknessInitialTab] = useState<'weakness' | 'topics'>('weakness');
@@ -62,6 +68,7 @@ export default function App() {
     try {
       const [ov, ch] = await Promise.all([getOverview(), getChapterDetail(cid)]);
       setOverview(ov);
+      if (ov.bookmark) setBookmark(ov.bookmark);
       setChapter(ch);
       setChapterCache((prev) => ({ ...prev, [cid]: ch }));
       setLoading(false);
@@ -160,6 +167,29 @@ export default function App() {
     });
   };
 
+  const handleSaveBookmark = useCallback(
+    async (payload: {
+      tab: 'study' | 'practice';
+      chapter_id: string;
+      chapter_title: string;
+      view_mode: 'overview' | 'node';
+      node_id: string;
+      node_title: string;
+    }) => {
+      const saved = await saveBookmark(payload);
+      setBookmark(saved);
+    },
+    []
+  );
+
+  const handleResumeBookmark = useCallback(() => {
+    if (!bookmark) return;
+    setActiveChapterId(bookmark.chapter_id);
+    setFocusNodeId(bookmark.view_mode === 'node' && bookmark.node_id ? bookmark.node_id : null);
+    setTab(bookmark.tab === 'practice' ? 'practice' : 'study');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [bookmark]);
+
   const handleDownloadBackup = async () => {
     try {
       const data = await exportBackup();
@@ -200,6 +230,32 @@ export default function App() {
               SQLite 实时同步已连接
             </div>
           </div>
+
+          {bookmark && (
+            <button
+              type="button"
+              onClick={handleResumeBookmark}
+              className="w-full text-left px-3 py-2 rounded-lg text-xs cursor-pointer transition-colors space-y-0.5"
+              style={{
+                backgroundColor: 'var(--bg-surface)',
+                border: '1px solid var(--border-strong)',
+                color: 'var(--ink)',
+              }}
+              title="一键回到上次标记的学习位置"
+            >
+              <div className="flex items-center justify-between gap-1 font-semibold" style={{ color: 'var(--accent)' }}>
+                <span className="inline-flex items-center gap-1">
+                  <History className="w-3.5 h-3.5" />
+                  回到上次学习
+                </span>
+                <span>→</span>
+              </div>
+              <div className="truncate text-[11px]" style={{ color: 'var(--ink-secondary)' }}>
+                {bookmark.chapter_title}
+                {bookmark.node_title ? ` · ${bookmark.node_title}` : ''}
+              </div>
+            </button>
+          )}
 
           <nav className="space-y-1">
             {navItems.map((item) => {
@@ -252,12 +308,17 @@ export default function App() {
                       <span className="truncate">
                         {ch.short} {ch.title}
                       </span>
-                      {ch.structured_ready && (
-                        <span
-                          className="w-2 h-2 rounded-full shrink-0"
-                          style={{ backgroundColor: ch.weak_count > 0 ? 'var(--danger)' : 'var(--success)' }}
-                        />
-                      )}
+                      <span className="inline-flex items-center gap-1 shrink-0">
+                        {bookmark?.chapter_id === ch.id && (
+                          <Bookmark className="w-3 h-3" style={{ color: 'var(--accent)' }} fill="currentColor" />
+                        )}
+                        {ch.structured_ready && (
+                          <span
+                            className="w-2 h-2 rounded-full"
+                            style={{ backgroundColor: ch.weak_count > 0 ? 'var(--danger)' : 'var(--success)' }}
+                          />
+                        )}
+                      </span>
                     </button>
                   );
                 })}
@@ -291,21 +352,34 @@ export default function App() {
 
       {/* Mobile Top Header */}
       <header
-        className="md:hidden sticky top-0 z-30 px-4 py-3 flex items-center justify-between"
+        className="md:hidden sticky top-0 z-30 px-4 py-3 flex items-center justify-between gap-2"
         style={{ backgroundColor: 'var(--bg-sidebar)', borderBottom: '1px solid var(--border)' }}
       >
-        <div className="font-bold text-sm" style={{ color: 'var(--ink)' }}>
+        <div className="font-bold text-sm truncate" style={{ color: 'var(--ink)' }}>
           毛概 2023 满分知识库
         </div>
-        <button
-          type="button"
-          onClick={() => setDark((d) => !d)}
-          className="p-1.5 rounded-lg cursor-pointer"
-          style={{ backgroundColor: 'var(--bg-surface)', border: '1px solid var(--border)', color: 'var(--ink)' }}
-          aria-label="切换主题"
-        >
-          {dark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-        </button>
+        <div className="flex items-center gap-1.5 shrink-0">
+          {bookmark && (
+            <button
+              type="button"
+              onClick={handleResumeBookmark}
+              className="px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer inline-flex items-center gap-1"
+              style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}
+            >
+              <History className="w-3.5 h-3.5" />
+              回到上次
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => setDark((d) => !d)}
+            className="p-1.5 rounded-lg cursor-pointer"
+            style={{ backgroundColor: 'var(--bg-surface)', border: '1px solid var(--border)', color: 'var(--ink)' }}
+            aria-label="切换主题"
+          >
+            {dark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+          </button>
+        </div>
       </header>
 
       {/* Main Content */}
@@ -347,6 +421,8 @@ export default function App() {
             {tab === 'dashboard' && (
               <DashboardView
                 overview={overview}
+                bookmark={bookmark}
+                onResumeBookmark={handleResumeBookmark}
                 onOpenChapter={(cid) => {
                   setActiveChapterId(cid);
                   setFocusNodeId(null);
@@ -370,6 +446,8 @@ export default function App() {
                 key={`${chapter.chapter_id}-${focusNodeId || 'ov'}`}
                 chapter={chapter}
                 focusNodeId={focusNodeId}
+                bookmark={bookmark}
+                onSaveBookmark={handleSaveBookmark}
                 onStartChapterPractice={(f = 'all') => {
                   setPracticeScope('chapter');
                   setPracticeFilter(f);

@@ -50,6 +50,16 @@ export interface MockExamRecord {
   created_at: string;
 }
 
+export interface StudyBookmark {
+  tab: 'study' | 'practice';
+  chapter_id: string;
+  chapter_title: string;
+  view_mode: 'overview' | 'node';
+  node_id: string;
+  node_title: string;
+  updated_at: string;
+}
+
 export interface OverviewResponse {
   summary: {
     total_chapters: number;
@@ -70,6 +80,7 @@ export interface OverviewResponse {
     attempts_today: number;
   };
   book_mindmap: BookMindmapNode | null;
+  bookmark?: StudyBookmark | null;
   chapters: ChapterSummary[];
   recent_exams: MockExamRecord[];
 }

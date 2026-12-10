@@ -109,6 +109,17 @@ def init_db() -> None:
             wrong_ids_json TEXT NOT NULL,
             created_at TEXT NOT NULL
         );
+
+        CREATE TABLE IF NOT EXISTS study_bookmark (
+            id INTEGER PRIMARY KEY CHECK (id = 1),
+            tab TEXT NOT NULL DEFAULT 'study',
+            chapter_id TEXT NOT NULL,
+            chapter_title TEXT DEFAULT '',
+            view_mode TEXT DEFAULT 'overview',
+            node_id TEXT DEFAULT '',
+            node_title TEXT DEFAULT '',
+            updated_at TEXT NOT NULL
+        );
         """
     )
     conn.commit()
@@ -128,6 +139,11 @@ def get_all_progress_map(conn: sqlite3.Connection) -> Dict[str, Dict[str, Any]]:
 def get_all_node_state_map(conn: sqlite3.Connection) -> Dict[str, Dict[str, Any]]:
     rows = conn.execute("SELECT * FROM node_study_state").fetchall()
     return {r["node_id"]: dict(r) for r in rows}
+
+
+def get_bookmark_row(conn: sqlite3.Connection) -> Optional[Dict[str, Any]]:
+    row = conn.execute("SELECT * FROM study_bookmark WHERE id = 1").fetchone()
+    return dict(row) if row else None
 
 
 def load_chapter_bundle(chapter_id: str) -> Optional[Dict[str, Any]]:
@@ -172,6 +188,15 @@ class MockExamPayload(BaseModel):
     wrong_ids: List[str]
 
 
+class BookmarkPayload(BaseModel):
+    tab: str = "study"  # study | practice
+    chapter_id: str
+    chapter_title: str = ""
+    view_mode: str = "overview"  # overview | node
+    node_id: str = ""
+    node_title: str = ""
+
+
 class BackupImportPayload(BaseModel):
     question_progress: List[Dict[str, Any]] = []
     node_study_state: List[Dict[str, Any]] = []
@@ -201,6 +226,7 @@ def get_overview() -> Dict[str, Any]:
         "SELECT COUNT(*) FROM attempt_logs WHERE substr(created_at, 1, 10) = ?",
         (datetime.now(timezone.utc).strftime("%Y-%m-%d"),),
     ).fetchone()[0]
+    bookmark = get_bookmark_row(conn)
     conn.close()
 
     chapters_out = []
@@ -305,6 +331,7 @@ def get_overview() -> Dict[str, Any]:
             "attempts_today": recent_attempts_today,
         },
         "book_mindmap": book_mindmap,
+        "bookmark": bookmark,
         "chapters": chapters_out,
         "recent_exams": exams,
     }
@@ -637,6 +664,48 @@ def save_mock_exam(payload: MockExamPayload) -> Dict[str, Any]:
     conn.commit()
     conn.close()
     return {"ok": True, "id": exam_id, "created_at": ts}
+
+
+@app.get("/api/bookmark")
+def read_bookmark() -> Dict[str, Any]:
+    conn = get_conn()
+    bm = get_bookmark_row(conn)
+    conn.close()
+    return {"bookmark": bm}
+
+
+@app.post("/api/bookmark")
+def save_bookmark(payload: BookmarkPayload) -> Dict[str, Any]:
+    conn = get_conn()
+    ts = now_iso()
+    conn.execute(
+        """
+        INSERT INTO study_bookmark (
+            id, tab, chapter_id, chapter_title, view_mode, node_id, node_title, updated_at
+        ) VALUES (1, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(id) DO UPDATE SET
+            tab = excluded.tab,
+            chapter_id = excluded.chapter_id,
+            chapter_title = excluded.chapter_title,
+            view_mode = excluded.view_mode,
+            node_id = excluded.node_id,
+            node_title = excluded.node_title,
+            updated_at = excluded.updated_at
+        """,
+        (
+            payload.tab,
+            payload.chapter_id,
+            payload.chapter_title,
+            payload.view_mode,
+            payload.node_id,
+            payload.node_title,
+            ts,
+        ),
+    )
+    conn.commit()
+    bm = get_bookmark_row(conn)
+    conn.close()
+    return {"ok": True, "bookmark": bm}
 
 
 @app.get("/api/backup/export")
