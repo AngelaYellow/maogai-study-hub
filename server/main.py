@@ -39,10 +39,19 @@ def get_conn() -> sqlite3.Connection:
     return conn
 
 
+_JSON_CACHE: Dict[Path, tuple[float, Any]] = {}
+
+
 def load_json(path: Path) -> Any:
     if not path.exists():
         return None
-    return json.loads(path.read_text(encoding="utf-8"))
+    mtime = path.stat().st_mtime
+    cached = _JSON_CACHE.get(path)
+    if cached and cached[0] == mtime:
+        return cached[1]
+    data = json.loads(path.read_text(encoding="utf-8"))
+    _JSON_CACHE[path] = (mtime, data)
+    return data
 
 
 def init_db() -> None:

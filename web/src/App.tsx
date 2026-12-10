@@ -43,9 +43,11 @@ export default function App() {
 
   const [overview, setOverview] = useState<OverviewResponse | null>(null);
   const [chapter, setChapter] = useState<ChapterDetail | null>(null);
+  const [chapterCache, setChapterCache] = useState<Record<string, ChapterDetail>>({});
   const [fullBank, setFullBank] = useState<FullBankResponse | null>(null);
   const [topics, setTopics] = useState<CrossTopicsResponse | null>(null);
   const [loading, setLoading] = useState(true);
+  const [chapterSwitching, setChapterSwitching] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -53,30 +55,67 @@ export default function App() {
     localStorage.setItem('maogai_theme', dark ? 'dark' : 'light');
   }, [dark]);
 
-  const loadData = useCallback(async (cid: string) => {
+  // Initial fast boot: only block on overview + first chapter; load topics & fullBank lazily in background
+  const loadInitial = useCallback(async (cid: string) => {
     setLoading(true);
     setError(null);
     try {
-      const [ov, ch, tp, fb] = await Promise.all([
-        getOverview(),
-        getChapterDetail(cid),
-        getTopics(),
-        getFullBank(),
-      ]);
+      const [ov, ch] = await Promise.all([getOverview(), getChapterDetail(cid)]);
       setOverview(ov);
       setChapter(ch);
-      setTopics(tp);
-      setFullBank(fb);
+      setChapterCache((prev) => ({ ...prev, [cid]: ch }));
+      setLoading(false);
+
+      // Non-blocking background prefetch of topics + fullBank
+      getTopics().then(setTopics).catch(() => {});
+      getFullBank().then(setFullBank).catch(() => {});
     } catch (e) {
       setError(e instanceof Error ? e.message : '加载数据失败，请确认本地后端已启动（端口 8001）');
-    } finally {
       setLoading(false);
     }
   }, []);
 
+  // Fast chapter switch: show cached chapter instantly if available, never re-fetch fullBank/topics
+  const loadChapterOnly = useCallback(async (cid: string) => {
+    setChapterSwitching(true);
+    try {
+      const ch = await getChapterDetail(cid);
+      setChapter(ch);
+      setChapterCache((prev) => ({ ...prev, [cid]: ch }));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : '加载章节失败');
+    } finally {
+      setChapterSwitching(false);
+    }
+  }, []);
+
   useEffect(() => {
-    loadData(activeChapterId);
-  }, [activeChapterId, loadData]);
+    if (!overview) {
+      loadInitial(activeChapterId);
+    } else {
+      const cached = chapterCache[activeChapterId];
+      if (cached) {
+        setChapter(cached);
+        // Silent background refresh to keep progress fresh without showing skeleton
+        getChapterDetail(activeChapterId)
+          .then((fresh) => {
+            setChapter((cur) => (cur?.chapter_id === activeChapterId ? fresh : cur));
+            setChapterCache((prev) => ({ ...prev, [activeChapterId]: fresh }));
+          })
+          .catch(() => {});
+      } else {
+        loadChapterOnly(activeChapterId);
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeChapterId]);
+
+  const loadData = useCallback(
+    async (cid: string) => {
+      await loadInitial(cid);
+    },
+    [loadInitial]
+  );
 
   const handleProgressUpdated = (qId: string, progress: QuestionProgress) => {
     setChapter((prev) => {
@@ -270,7 +309,13 @@ export default function App() {
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 px-4 sm:px-8 py-6 sm:py-8 pb-24 md:pb-10 overflow-x-hidden">
+      <main className="flex-1 px-4 sm:px-8 py-6 sm:py-8 pb-24 md:pb-10 overflow-x-hidden relative">
+        {chapterSwitching && (
+          <div
+            className="fixed top-0 left-0 right-0 h-0.5 z-50 animate-pulse"
+            style={{ backgroundColor: 'var(--accent)' }}
+          />
+        )}
         {loading && (
           <div className="max-w-3xl mx-auto space-y-4 py-8">
             <div className="h-7 w-56 rounded-lg animate-pulse" style={{ backgroundColor: 'var(--border)' }} />
