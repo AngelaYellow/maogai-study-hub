@@ -1,0 +1,118 @@
+@import "tailwindcss";
+
+:root {
+  --bg-paper: #FAF9F5;
+  --bg-sidebar: #F3EFE8;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #F6F3EC;
+  --border: #E5DFD3;
+  --border-strong: #D2C9B9;
+  --ink: #1F2220;
+  --ink-secondary: #4B504C;
+  --ink-muted: #6E736F;
+  /* 毛概专属：典藏暗朱砂（克制书卷气，与习概普鲁士蓝形成姊妹卷区分） */
+  --accent: #9E2A2B;
+  --accent-hover: #7E2021;
+  --accent-soft: #FBF0F0;
+  --logic-blue: #264B7A;
+  --logic-blue-soft: #EAF0F7;
+  --success: #24664D;
+  --success-soft: #E8F3EE;
+  --danger: #B33A3A;
+  --danger-soft: #FBECEC;
+  --highlight-red: #A62626;
+  --branch-line: #C9C1B2;
+  --amber: #996214;
+  --amber-soft: #FDF4E3;
+  --shadow-card: 0 1px 2px rgba(31, 34, 32, 0.04), 0 4px 12px rgba(31, 34, 32, 0.03);
+}
+
+[data-theme="dark"] {
+  --bg-paper: #161817;
+  --bg-sidebar: #1D201E;
+  --bg-surface: #222624;
+  --bg-subtle: #292E2B;
+  --border: #343A37;
+  --border-strong: #474F4B;
+  --ink: #EEECE5;
+  --ink-secondary: #C6C9C4;
+  --ink-muted: #939A95;
+  --accent: #E07A7A;
+  --accent-hover: #EC9494;
+  --accent-soft: #392222;
+  --logic-blue: #7CA5D9;
+  --logic-blue-soft: #1F2E42;
+  --success: #63B594;
+  --success-soft: #1B3329;
+  --danger: #E27D7D;
+  --danger-soft: #3A2222;
+  --highlight-red: #F08078;
+  --branch-line: #4F5752;
+  --amber: #E0A754;
+  --amber-soft: #352A1A;
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.28), 0 4px 12px rgba(0, 0, 0, 0.2);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg-paper);
+  color: var(--ink);
+  font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", -apple-system, BlinkMacSystemFont, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  line-height: 1.65;
+}
+
+::selection {
+  background-color: var(--accent-soft);
+  color: var(--accent);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.font-serif-quote {
+  font-family: "Noto Serif SC", "Songti SC", "STSong", "SimSun", Georgia, serif;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Cloze active recall chip */
+.cloze-blank {
+  display: inline-block;
+  min-width: 3.5em;
+  padding: 0 0.45em;
+  margin: 0 0.15em;
+  border-radius: 4px;
+  border-bottom: 1.5px dashed var(--accent);
+  background-color: var(--accent-soft);
+  color: transparent;
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease;
+}
+
+.cloze-blank:hover {
+  background-color: var(--border);
+}
+
+.cloze-revealed {
+  display: inline-block;
+  padding: 0 0.35em;
+  margin: 0 0.1em;
+  border-radius: 4px;
+  background-color: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease;
+}

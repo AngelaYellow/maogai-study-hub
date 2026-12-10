@@ -1,0 +1,15 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# SQLite local study database (do not commit personal runtime DB)
+server/data/*.db
+server/data/*.db-journal
+server/data/*.db-wal
+
+# Node / Vite (keep web/dist committed so server deploys without Node/npm)
+web/node_modules/
+.DS_Store
+Thumbs.db
