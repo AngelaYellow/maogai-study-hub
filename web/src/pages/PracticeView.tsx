@@ -6,7 +6,7 @@ import { QuestionCard } from '../components/QuestionCard';
 
 export type PracticeFilter = 'all' | 'weak' | 'unseen' | 'starred' | QuestionType;
 export type PracticeScope = 'chapter' | 'all_chapters';
-export type SourceFilter = 'all' | 'teacher_core' | 'authored_2023';
+export type SourceFilter = 'all' | 'teacher_core' | 'gdut_past' | 'authored_2023';
 
 interface PracticeViewProps {
   chapter: ChapterDetail;
@@ -41,6 +41,7 @@ export function PracticeView({
 
     const filtered = base.filter((q) => {
       if (sourceFilter === 'teacher_core' && q.source === 'authored_2023') return false;
+      if (sourceFilter === 'gdut_past' && q.source !== 'gdut_past') return false;
       if (sourceFilter === 'authored_2023' && q.source !== 'authored_2023') return false;
 
       if (filter === 'all') return true;
@@ -143,6 +144,7 @@ export function PracticeView({
               [
                 { key: 'all', label: '全部来源' },
                 { key: 'teacher_core', label: '仅真题与雨课堂' },
+                { key: 'gdut_past', label: '仅广工历年真题' },
                 { key: 'authored_2023', label: '仅教材精编' },
               ] as const
             ).map((sf) => (

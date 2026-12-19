@@ -53,6 +53,8 @@ export function getSourceMeta(source: StudyQuestion['source']): {
       return { label: '去年期末真题', bg: 'var(--accent-soft)', fg: 'var(--accent)' };
     case 'rain_classroom':
       return { label: '雨课堂原题', bg: 'var(--amber-soft)', fg: 'var(--amber)' };
+    case 'gdut_past':
+      return { label: '广工历年真题', bg: 'var(--danger-soft)', fg: 'var(--danger)' };
     default:
       return { label: '2023教材精编', bg: 'var(--logic-blue-soft)', fg: 'var(--logic-blue)' };
   }

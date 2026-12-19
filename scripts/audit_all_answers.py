@@ -44,8 +44,8 @@ def audit_all() -> int:
                 if len(ans) != 1 or ans not in opts:
                     errors.append(f"[SINGLE BAD ANS] {qid}: {ans}")
             elif qt == "indefinite":
-                if list(opts.keys()) != ["A", "B", "C", "D", "E"]:
-                    errors.append(f"[INDEF NOT A-E] {qid}: {list(opts.keys())}")
+                if list(opts.keys()) not in (["A", "B", "C", "D", "E"], ["A", "B", "C", "D"]):
+                    errors.append(f"[INDEF NOT A-D/E] {qid}: {list(opts.keys())}")
                 if not ans or any(c not in opts for c in ans) or len(set(ans)) != len(ans):
                     errors.append(f"[INDEF BAD ANS] {qid}: {ans}")
             elif qt == "tf":

@@ -236,7 +236,7 @@ def get_overview() -> Dict[str, Any]:
     global_learning = 0
     global_unseen = 0
     type_totals = {"single": 0, "indefinite": 0, "tf": 0, "blank": 0}
-    source_totals = {"exam_real": 0, "rain_classroom": 0, "authored_2023": 0}
+    source_totals = {"exam_real": 0, "rain_classroom": 0, "gdut_past": 0, "authored_2023": 0}
 
     for ch in manifest:
         cid = ch["id"]
@@ -322,6 +322,7 @@ def get_overview() -> Dict[str, Any]:
             "blank_total": type_totals["blank"],
             "exam_real_total": source_totals["exam_real"],
             "rain_classroom_total": source_totals["rain_classroom"],
+            "gdut_past_total": source_totals["gdut_past"],
             "authored_2023_total": source_totals["authored_2023"],
             "weak_count": global_weak,
             "learning_count": global_learning,

@@ -1,5 +1,5 @@
 export type QuestionType = 'single' | 'indefinite' | 'tf' | 'blank';
-export type QuestionSource = 'exam_real' | 'rain_classroom' | 'authored_2023';
+export type QuestionSource = 'exam_real' | 'rain_classroom' | 'gdut_past' | 'authored_2023';
 export type ProgressStatus = 'unseen' | 'weak' | 'learning' | 'mastered';
 
 export interface ChapterSummary {
